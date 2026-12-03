@@ -2,6 +2,12 @@ require 'active_model'
 
 # Extends the Ruby wrapper to behave a bit like ActiveRecord models
 module ActivePodio
+  # ActiveSupport dropped the Date/DateTime#to_s(:db) formatter alias in
+  # favor of #to_fs(:db); fall back to #to_s(:db) for older ActiveSupport.
+  def self.format_as_db(value)
+    value.respond_to?(:to_fs) ? value.to_fs(:db) : value.to_s(:db)
+  end
+
   class Base
     extend ActiveModel::Naming, ActiveModel::Callbacks
     include ActiveModel::Conversion
@@ -368,7 +374,7 @@ module ActivePodio
             end
 
             self[name.to_sym] = if value.is_a?(DateTime)
-              value.try(:to_s, :db)
+              ActivePodio.format_as_db(value)
             else
               value.try(:to_s).try(:presence)
             end
@@ -382,12 +388,12 @@ module ActivePodio
 
           self.send(:define_method, "#{name}=") do |value|
             self[name.to_sym] = if value.is_a?(Date)
-              value.try(:to_s, :db)
+              ActivePodio.format_as_db(value)
             else
               value = value.try(:to_s)
               if defined?(I18n) && value.present? && !(value =~ /^\d{4}-\d{2}-\d{2}$/) # If we have I18n available, assume that we are in Rails and try to convert the string to a date to convert it to ISO 8601
                 value_as_date = Date.strptime(value, I18n.t('date.formats.default')) rescue nil
-                value_as_date.nil? ? value : value_as_date.try(:to_s, :db)
+                value_as_date.nil? ? value : ActivePodio.format_as_db(value_as_date)
               else
                 value.try(:presence)
               end

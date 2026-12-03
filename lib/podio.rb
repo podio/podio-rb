@@ -1,4 +1,5 @@
 require 'faraday'
+require 'logger'
 require 'active_support'
 require 'active_support/core_ext'
 

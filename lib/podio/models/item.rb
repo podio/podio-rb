@@ -299,7 +299,9 @@ class Podio::Item < ActivePodio::Base
     protected
 
       def time_options(time)
-        time.present? ? { 'time' => (time.is_a?(String) ? time : time.to_s(:db)) } : {}
+        return {} unless time.present?
+        formatted = time.is_a?(String) ? time : (time.respond_to?(:to_fs) ? time.to_fs(:db) : time.to_s(:db))
+        { 'time' => formatted }
       end
 
       def find_next_or_previous(operation, current_item_id, time)
