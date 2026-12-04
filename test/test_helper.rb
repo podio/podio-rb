@@ -1,3 +1,4 @@
+require 'yaml'
 require 'test/unit'
 
 require 'podio'
